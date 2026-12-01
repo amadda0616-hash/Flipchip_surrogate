@@ -1,455 +1,166 @@
-# Flipchip_surrogate
-# 🚀 AI 기반 반도체 패키지 신뢰성 예측 프로젝트
-## 반도체가 열변형에 의해 휘어지고 깨지고 뜯어지는 것을 ai로 예측합니다.
-<br>
+# Flip-Chip Package Warpage: FE Data Generation, GPR Surrogate and Constrained Inverse Design
 
-## 1. 키워드 설명
+**Author of this README and of the work described below:** Jihyung Han (mechanical engineer, thermal/vacuum equipment design).
+**Context:** team project (3 people) in an AI model development program, March 2026. Korean version: [README_KO.md](README_KO.md).
 
-### 1) CAE (Computer-Aided Engineering)란 무엇인지?
-
-![01  CAE란_2](https://cdn.discordapp.com/attachments/1480386986840953003/1483416644498886676/AOI_d_-Z-yEFpxJf0VFEK67ntE3JZvsO5JRVQZM6Tc2AxlOl1HvUA35RFxid-tM-yuc7cUxECSs4_QaWi9SNhXmF5HF0P5JJaF1H1q5R8jh_Xf-2cmzmh7jV1U-VzYqz0MXR33CtG3pfq55FkrOMRnhLr5V2XLUtDmJSQLs9mR6mNApkeQlKs1600-rj.png?ex=69ba82e8&is=69b93168&hm=b824ab711a42f3ef2c7567923acb24954bbcff67fd4142c6f6bd732b7dc567dc&)
-
-### 2) flipchip이 무엇인지?
- 
-![02  플립 칩이란](https://cdn.discordapp.com/attachments/1480386986840953003/1483417230808186985/image.png?ex=69ba8374&is=69b931f4&hm=c9276ced1f498e1a7283c719ab310a15f11e7a609486d72819a7eecb98ac02e9&)
-   플립칩(Flip-Chip)은 반도체 칩을 기판에 연결할 때 칩을 뒤집어(Flip) 표면의 수많은 돌기(Bump)를 기판에 직접 맞닿게 붙이는 연결 기술입니다.
-   
-   이번 프로젝트는 i9-13900k를 모델로 했고 이 cpu가 플립칩 타입입니다.
-        
-### 3) 왜 변형되면 안되는지
-
-![03  왜 변형이 되면 안되는지_2](https://cdn.discordapp.com/attachments/1480386986840953003/1483419919818428416/image.png?ex=69ba85f5&is=69b93475&hm=f9dd1a0394925482192745514158c532e3296b8d641045d1cb32e76b48ace7be&)
-   Warpage(뒤틀림)은 칩이 프링글스 과자처럼 굽어서, 기판의 수만 개 접점이 제대로 맞물리지 못하게 만드는 현상이고, Delamination(박리)은 층 사이가 스티커처럼 벌어져 신호가 끊기거나, 내부 열이 빠져나가지 못하게 가두는 현상입니다.
-   
-   고성능 CPU가 전기가 통하지 않는 '먹통'이 되거나, 내부 열을 못 견디고 타버리게 만들기 때문에, 설계 단계에서 반드시 막아야 할 치명적인 결함입니다. 
-
-### 4) 오토 인코더
-
-<img width="682" height="372" alt="오토인코더" src="https://github.com/user-attachments/assets/4b7c65b7-aa15-475b-ae84-4592de3dbcac" />
-
-1. 인코더 (Encoder) : "1,000쪽짜리 책을 1장으로 요약하기" 데이터가 너무 크고 복잡하면 AI도 헷갈립니다. 그래서 복잡한 시뮬레이션 파도 그래프(1,000쪽짜리 책)를 집어넣으면, 쓸데없는 내용은 다 버리고 가장 중요한 핵심 내용만 딱 1장으로 **압축 요약** 해 주는 역할을 합니다.    
-2. 잠재 공간과 잠재 변수 $z$ : "핵심 다이얼이 모여있는 조종판" 1장으로 요약된 핵심 내용들이 바로 **잠재 변수($z$)**입니다. 비유하자면, 복잡한 데이터를 마음대로 조절할 수 있는 **핵심 조종판의 다이얼들**이라고 생각하시면 됩니다. 이 다이얼들이 모여있는 곳이 잠재 공간입니다.    
-3. 보간과 유토피아 : "다이얼을 돌려 상상하기 & 꿈의 숫자 입력하기" 우리는 이 조종판의 다이얼을 이리저리 돌려보면서(보간), 기존에 없던 새로운 상태를 상상해 볼 수 있습니다. 특히, 우리 프로젝트에서는 과감하게 "응력 0, 휨 0"이라는 현실엔 없는 완벽한 꿈의 숫자(유토피아)로 다이얼을 강제로 휙 돌려버렸습니다.    
-4. 디코더 (Decoder) : "요약본을 보고 완전히 새로운 책 써내기" 디코더는 **반대로 작동**합니다. 우리가 방금 다이얼을 '유토피아(완벽한 0)'로 맞춰놓고 작동 버튼을 누르면, 디코더는 그 1장짜리 요약 힌트만 보고 "아하, 이런 완벽한 결과를 원해? 그럼 설계도를 이렇게 그려야 해!" 라며 완전히 새로운 1,000쪽짜리 정답 책(설계도 초안)을 써내는 역할을 합니다.     
-   
-## 2. 프로젝트 개요
-
-<img width="1380" height="752" alt="04  프로젝트 개요_2" src="https://github.com/user-attachments/assets/f8d7c348-78d1-481c-a2c4-ac434cec3663" />
-
-
-반도체 패키지는 성질이 서로 다른 재료들을 겹겹이 쌓아 만든 '초정밀 샌드위치'와 같습니다. 하지만 한 가지 까다로운 점이 있습니다. 바로 열을 받으면 재료마다 부풀어 오르는 속도가 제각각이라는 것입니다.
-
-문제점: 이런 불량을 미리 확인하기 위해 예전에는 컴퓨터로 복잡한 가상 실험(시뮬레이션)을 했습니다. 하지만 이 계산을 한 번 확인하는 데 엄청난 시간과 비용이 들어갔습니다.
-
-해결: 그래서 우리는 수만 번의 실험 데이터를 학습하여 결과를 순식간에 예측하는 AI를 도입하기로 했습니다. AI는 복잡한 계산 과정을 거치지 않고도, 설계도만 보고 "이 위치가 휘어질 것 같다"고 0.1초 만에 정답을 알려줍니다.
-<br>                     
-
-![04-1  프로젝트 개요_2](https://github.com/user-attachments/assets/f9c069b0-ecab-4e7f-96d2-541d1f5b8834)
-
-
-## 3. 대리 모델의 도입 (The "Surrogate Model" Concept)
-
-![05  대리 모델의 도입_2](https://cdn.discordapp.com/attachments/1480386986840953003/1483430010982502451/AOI_d_-SPkxBDBGGHUHhE-IvK0oHbBARAhYWQTRGYDPbLpR3r3btAoqcJh83oQapI01idqMJYN8jKGarVqS3tpIVMrwEmWw0HX75NORkcUEW5XQw0tldt_L5XuxoJLXRyHFQ-2GosB6inUEAUil_f0j2SFPEBOdZX-nnMu1Dxu9QoQ5ZnLnl8As1600-rj.png?ex=69ba8f5b&is=69b93ddb&hm=1b1f7c3b3543b9c944f76744854ca765d89ca8982398a84daa31dfd632378769&)
-이번 프로젝트의 핵심은 복잡하고 오래 걸리는 컴퓨터 시뮬레이션을 대신할 '대리 모델(Surrogate Model)'을 구축하는 것입니다.
-
-개념: 원래 설계가 잘 되었는지 확인하려면 컴퓨터가 아주 복잡한 물리 법칙을 하나하나 계산해야 합니다. 결과는 정확하지만 시간이 너무 오래 걸린다는 게 문제입니다. '대리 모델'은 이 복잡한 과정을 거치지 않고, 그동안의 데이터를 바탕으로 **"이런 설계라면 결과는 이렇게 나올 거야"**라고 결과를 즉시 예측하는 인공지능입니다.
-
-비유: 수학 문제를 풀 때마다 정석대로 모든 풀이 과정을 적는 대신, 수만 개의 문제 데이터를 학습해 **문제를 보자마자 답을 내놓는 암산 천재**를 만드는 것과 같습니다.
-
-장점: 기존 시뮬레이션으로는 몇 시간이 걸리던 검증을, 0.1초 이내로 단축 가능하게 합니다.
-
-
-
-## 4. 반도체 '샌드위치' 구조 (The Subject)
-우리가 분석하는 모델은 아래와 같이 6가지 핵심 요소로 구성된 Lidded Package (뚜껑이 있는 패키지, Lidded FCBGA (Flip-Chip Ball Grid Array))입니다.   
-
-![images](https://github.com/user-attachments/assets/20b24c1f-3e37-430e-bfe3-985b92d31987)
-
-<Fig.1 플립칩 모형 단면>     
-
-![06  플립칩 명칭](https://github.com/user-attachments/assets/7010b81c-e037-4cd4-9653-319bcd8c90de)
-
-<Fig.2 플립칩 단순화 모델 이미지>    
-> 딥러닝에 유의미한 데이터를 모으기 위해서 최대한 조건과 형상을 단순화 합니다. 실제 논문의 경우 3D 형상과 복잡한 조건으로 슈퍼컴퓨터를 사용합니다.
-
-## 5. 📊 6-Dimension Geometric Parameter 정의서
-
-AI에게 "이 설계가 괜찮은지" 물어보려면, 먼저 설계를 숫자로 표현해야 합니다. 이 프로젝트에서는 **6개 부품의 두께**를 설계 변수로 사용합니다.
-
-| 부품 이름 | 역할 (쉬운 설명) | 두께 범위 |
-| :--- | :--- | :--- |
-| **P1 (Substrate, 기판)** | 전체 구조물의 바닥판. 모든 부품이 여기 위에 올라감 | 0.80 ~ 1.20 mm |
-| **P2 (Underfill, 언더필)** | 칩과 기판 사이를 채워 충격을 흡수하는 접착제 | 0.05 ~ 0.09 mm |
-| **P3 (Die, 다이)** | 실제 계산을 수행하는 반도체 칩 본체. 열이 여기서 발생 | 0.60 ~ 0.85 mm |
-| **P4 (Adhesive, 접착제)** | 뚜껑 다리를 기판에 고정시키는 실런트(풀) | 0.10 ~ 0.30 mm |
-| **P5 (IHS roof, 뚜껑)** | 칩을 보호하고 열을 분산시키는 금속 덮개 | 1.20 ~ 1.80 mm |
-| **P6 (TIM, 열전도재)** | 칩과 뚜껑 사이에 바르는 열전도 페이스트 | 0.03 ~ 0.08 mm |
-
-## 6. 시뮬레이션 결과 데이터 22개 컬럼 (출력값)
-
-6개의 두께 값(입력)을 정하고 시뮬레이션을 돌리면, 300초 동안 변화하는 **16개의 물리량**(출력)이 기록됩니다. 입력 6개 + 시간/온도 2개 + 출력 16개 = 총 22개 컬럼, 72만 7천여 행의 데이터가 만들어집니다.
-
-각 출력 값이 무엇을 의미하는지, 일상적인 비유와 함께 설명합니다:
-
-| 컬럼 | 쉬운 설명 | 왜 중요한가? |
-| :--- | :--- | :--- |
-| **WarpMax** | 패키지가 얼마나 휘었는지 (최대 휨량) | 가장 중요한 지표. 많이 휘면 연결이 끊어짐 |
-| **T_Tip_Peel** | 칩과 접착제 사이가 벌어지려는 힘 (수직 방향) | 박리(층 분리)의 직접적 원인 |
-| **T_Tip_Shear** | 칩과 접착제 사이가 엇갈리려는 힘 (수평 방향) | 반복되면 피로 파괴 발생 |
-| **T_Tip_SEQV** | 한 지점에 걸리는 종합적인 힘의 크기 | 이 값이 크면 영구 변형 발생 |
-| **T_Tip_Strain** | 해당 지점이 실제로 변형된 양 | 탄성+소성+시간에 따른 변형 모두 포함 |
-| **T_Avg_Peel/Shear** | 접합면 전체의 평균적인 벌어짐/엇갈림 힘 | 넓은 영역의 접합 상태 판단 |
-| **B_Tip/B_Avg** | 아래쪽 접합면(기판-접착제)의 동일한 측정값들 | 위쪽뿐 아니라 아래쪽도 확인 필요 |
-| **Die_SX** | 칩 자체가 휘면서 받는 힘 | 이 값이 크면 칩이 깨질 수 있음 |
-
-## 7. CAE 데이터 구현 과정
-
-**a. 왜 2D로 했나?**
-3D로 하면 한 번 계산에 몇 시간씩 걸립니다. AI 학습에는 수천 번의 계산이 필요하므로, 가정용 PC로는 몇 달이 걸릴 수 있습니다. 그래서 계산량을 줄이기 위해 2D 단면으로 해석하고, 좌우 대칭인 구조이므로 절반만 계산했습니다.
-
-**b. 온도 시나리오**
-실제 CPU의 생애 주기를 300초로 압축했습니다:
-1. 120°C에서 시작 → 상온(22°C)으로 식힘 (제조 직후)
-2. 칩이 작동하며 다시 약 100°C까지 가열 (사용 중)
-3. 전원을 끄고 다시 상온으로 냉각 (종료 후)
-
-**c. 무엇을 측정했나?**
-각 시점에서 패키지가 얼마나 휘는지(변형), 층 사이가 얼마나 벌어지려 하는지(응력)를 측정했습니다.
-
-**d~f. 데이터 수집**
-6개 부품의 두께를 무작위로 조합하여 총 1,200가지 설계를 만들고, 각각에 대해 300초 동안의 변화를 기록했습니다. 50개씩 24묶음 = 1,200개 케이스, 케이스당 606개 시점, 총 **727,200행의 데이터**가 생성되었습니다. 
-
-<img width="1800" height="900" alt="normal stress 300s(1)" src="https://github.com/user-attachments/assets/1da6fae9-a988-4299-b1bc-0e88e8af8034" />
-<img width="1800" height="900" alt="shear stress 300s(1)" src="https://github.com/user-attachments/assets/37fea198-0b02-4556-88dc-95ff05c07477" />
-<img width="1800" height="900" alt="directional deformation 300s(1)" src="https://github.com/user-attachments/assets/f10880a2-2c85-4b9e-a789-6857952e4d76" />
-
-<Fig.3 CAE 해석 결과 예시>
-
-## 8. 300초 열변형 시나리오 상세
-
-시뮬레이션은 CPU의 "탄생 $\rightarrow$ 사용 $\rightarrow$ 종료"를 3단계로 압축한 것입니다:
-
-| 단계 | 시간 | 무슨 일이 일어나는가? | 왜 이 단계가 필요한가? |
-| :--- | :--- | :--- | :--- |
-| **Step 1** (제조 냉각) | 0~100초 | 120°C → 22°C로 식힘. 아직 칩은 작동 안 함 | 접착제가 고온에서 굳었기 때문에, 식으면서 재료마다 줄어드는 정도가 달라 **초기 뒤틀림**이 생깁니다. 새 신발이 마르면서 살짝 뒤틀리는 것과 비슷합니다. |
-| **Step 2** (사용 중) | 100~200초 | 칩에 전원 ON, 253W 발열로 ~100°C 상승 | CPU가 전력을 소모하며 뜨거워지는 상태입니다. 고온에서 재료가 서서히 늘어나는 **크립(Creep)** 현상이 발생합니다. 무거운 짐을 오래 들고 있으면 팔이 서서히 처지는 것과 같습니다. |
-| **Step 3** (종료 냉각) | 200~300초 | 전원 OFF, 다시 22°C로 냉각 | 전원을 꺼도 Step 2의 크립 때문에 **원래 모양으로 돌아오지 못합니다.** 남은 변형이 '영구 변형'이며, 이것이 축적되면 제품 수명이 줄어듭니다. |
-
-<img width="1164" height="1600" alt="Sim 01 결과 그래프" src="https://github.com/user-attachments/assets/f46c6022-bece-4189-a28b-2f35ff3e8896" />
-
-<Fig.4 케이스 1 - 임의 설계 치수 기준 stpe 별 수치 그래프>
-
-## 9. 📊 22-Column Simulation Dataset 정의서
-
-본 데이터셋은 패키지 신뢰성 예측 모델(대리 모델) 학습을 위해 설계 치수(원인)와 시계열 해석 결과(결과)를 병합한 최종 마스터 데이터셋입니다. (데이터 형태: `727,200 × 22`)
-
-| 분류 | 컬럼명 | 설명 | 물리적 의미 |
-| :--- | :--- | :--- | :--- |
-| **설계 변수** | `P1` | IHS roof 두께 (mm) | 상단 덮개 강성 및 패키지 전체 규격 |
-| (입력 특성) | `P2` | TIM 두께 (mm) | 열 전도체 도포량 (열 저항 제어) |
-| | `P3` | Die 두께 (mm) | 반도체 칩 두께 (발열 및 응력원) |
-| | `P4` | Underfill 두께 (mm) | 칩 하단 충격 흡수 및 응력 분산재 도포량 |
-| | `P5` | Substrate 두께 (mm) | 베이스 기판 구조 강성 |
-| | `P6` | Adhesive 두께 (mm) | 뚜껑 다리 고정용 실런트 도포량 |
-| **기본 환경** | `Time` | 해석 시간 (0 ~ 300s) | 공정 시퀀스 타임라인 |
-| (조건) | `TempBase` | 기준 온도 (℃) | 공정 온도 프로파일 |
-| **전체 거동** | `WarpMax` | 패키지 최대 휨량 (mm) | Y축 방향 최대 변위 (Warpage) |
-| **상단 계면** | `T_Tip_Peel` | 상단 끝점 수직 응력 (MPa) | Die-UF 계면 박리 응력 ($\sigma_y$) |
-| (Die-UF) | `T_Tip_Shear` | 상단 끝점 전단 응력 (MPa) | Die-UF 계면 전단 응력 ($\tau_{xy}$) |
-| | `T_Tip_SEQV` | 상단 끝점 폰-미세스 응력 | 해당 지점의 종합 응력 수준 |
-| | `T_Tip_Strain` | 상단 끝점 총 변형률 | 누적 탄성+소성+크립 변형 |
-| | `T_Avg_Peel` | 상단 계면 평균 수직 응력 | 계면 전체 박리 하중 수준 |
-| | `T_Avg_Shear` | 상단 계면 평균 전단 응력 | 계면 전체 전단 하중 수준 |
-| **하단 계면** | `B_Tip_Peel` | 하단 끝점 수직 응력 (MPa) | UF-Sub 계면 박리 응력 ($\sigma_y$) |
-| (UF-Sub) | `B_Tip_Shear` | 하단 끝점 전단 응력 (MPa) | UF-Sub 계면 전단 응력 ($\tau_{xy}$) |
-| | `B_Tip_SEQV` | 하단 끝점 폰-미세스 응력 | 해당 지점의 종합 응력 수준 |
-| | `B_Tip_Strain` | 하단 끝점 총 변형률 | 하단 계면 누적 변형량 |
-| | `B_Avg_Peel` | 하단 계면 평균 수직 응력 | 하단 전체 박리 하중 수준 |
-| | `B_Avg_Shear` | 하단 계면 평균 전단 응력 | 하단 전체 전단 하중 수준 |
-| **부품 파손** | `Die_SX` | 다이 중심 굽힘 응력 (MPa) | Die Crack 방지용 굽힘 응력 ($\sigma_x$) |
-
-# 🚀 [Master Guide] 2D 열기계 해석 기반 패키지 최적 설계 파이프라인
-
-
-## 📌 10. 프로젝트 사전 정보 (Project Context & Meta-Data)
-
-### 10.1. 데이터셋 구조 (X와 Y)
-- **입력(X)**: P1-P6 — 6개 부품의 두께 (0.03-1.80mm 범위)
-- **출력(Y)**: 300초 동안 기록된 16개의 물리량 (응력, 변형)
-- **가장 중요한 출력값**:
-  - `WarpMax`: 전체 휨량 → 최소화해야 할 **1순위 목표**
-  - `T_Tip_Peel`: 층간 벌어짐 힘 → 최소화해야 할 **2순위 목표**
-  - `Die_SX`: 칩이 받는 휨 힘 → 이 값이 한계를 넘으면 **칩이 깨짐**
-
-### 10.2. 데이터 결측치 (Missing Data / Infeasibility)
-계획한 1,200개의 설계 조합 중 약 29%는 너무 극단적인 형상이라 시뮬레이션 도중 실패했습니다. 살아남은 71%의 데이터만 사용합니다.
-> 이것은 결함이 아니라 오히려 중요한 정보입니다. "이 조합은 물리적으로 불가능하다"는 사실 자체가 AI 학습에 활용됩니다.
+This README is written for readers who run thermo-mechanical FE analyses for a living. It explains what I modeled, which assumptions I made and why, how I judged whether the FE results and the surrogate could be trusted, and where they cannot. A later re-check of the FE results found two setup errors that change how the headline numbers should be read. They are reported in Section 7.1 rather than hidden.
 
 ---
 
-## 📌 11. 6단계 최적화 파이프라인 (Action Plan)
+## 1. Summary
 
-이 프로젝트는 단순히 "고장 여부를 예측"하는 것에 그치지 않고, **"고장이 안 나는 최적의 설계를 자동으로 찾아주는"** 전체 시스템입니다. 6단계로 이루어져 있습니다.
+- **Problem.** In a lidded FCBGA, CTE mismatch between the silicon die (2.6 ppm/K), the underfill (30 ppm/K) and the organic substrate produces package warpage and peel/shear stress at the die–underfill and underfill–substrate interfaces. I wanted to find layer thicknesses that reduce warpage and interface peel stress together, without solving a new FE model for every candidate.
+- **Approach.** (1) A parametric 2D-section transient thermal → transient structural model in Ansys Mechanical, driven by Python over a 1,200-point design of experiments in six layer thicknesses. (2) A Gaussian-process surrogate (Matern ARD kernel) on the peak absolute response of each output channel. (3) A random-forest classifier trained on which design points failed to solve. (4) NSGA-II on the surrogate, with the classifier and GPR-uncertainty-padded stress limits as constraints. (5) Re-solving the selected design in the FE model.
+- **Result, within this model.** The selected design, re-solved in FE, had 35.9 % lower peak warpage, 33.6 % lower top-interface peel stress and 24.0 % lower peak die stress (σ_y) than a randomly chosen design inside the same bounds. For the selected design the surrogate matched the FE result within 8.6 % (warpage) and 5.1 % (peel).
+- **How to read the result.** The re-check in Section 7.1 shows that the die-stress and peel "peaks" are set mostly by a reference-temperature error at the first time step, and the warpage peak by a temperature overshoot at the start of heating. The reductions are therefore valid comparisons between two designs inside the same flawed model, not predictions for a real package. Nothing here is validated against measured warpage.
 
-### Step 1: 데이터 늘리기 (Data Augmentation)
+## 2. My contribution
 
-**문제**: 시뮬레이션으로 모은 데이터가 약 800개 밖에 안 됩니다. AI를 잘 훈련시키려면 더 많은 데이터가 필요합니다.
+The topic choice, the literature review, the FE model, the automation and data generation, the GPR surrogate and the inverse design run were my work (roughly 90 % of the project by my own estimate). Teammates repeated the surrogate step with other learners (XGBoost, a tabular ResNet) for comparison. Their results are not reported here.
 
-**해결**: 800개의 실제 데이터로 AI(XGBoost, GPR, Tabular ResNet)를 먼저 훈련시킨 뒤, 이 AI로 **10만 개의 가상 데이터**를 만들어냅니다. 마치 800개의 시험 문제를 풀어본 학생이 비슷한 유형의 문제 답을 추측할 수 있는 것과 같습니다.
+## Repository layout
 
-**사용한 기법 및 알고리즘**: XGBOOST, GPR + ARD 커널, Tabular ResNet + Permutation Feature Importance, 난수화 기법 (LHS, Bayesian Optimization), MinMaxScaler, 5-Fold CV
+| Path | Content |
+|---|---|
+| `fe_model/` | FE inputs behind the dataset: material library, APDL heat-generation snippet, DOE table, batch-automation script, setup screenshots. See `fe_model/README.md`. |
+| `JH/` | My work. Start with `JH/Flipchip surrogate v3 Case B.ipynb` (final GPR + inverse-design pipeline, outputs kept). `*_clear.ipynb` are the same notebooks without outputs. v1/v2 and the XGBoost notebooks are earlier iterations. |
+| `JMS/`, `JungKwonRyul/` | Teammates' comparison runs with other learners. Not described in this README. |
+| `데이터셋 1.zip`, `데이터셋 2.zip` | Raw FE time-history CSVs (one file per solved design point). |
+| `Master_DOE_1200.csv` | The 1,200-point design of experiments (P1–P6 in mm). |
+| `최종 패러미터.csv` | Final thickness proposals of the three team members (JKL, JMS, HJH = mine). |
+| `사용 기법 정리 및 설명/` (+ `.zip`) | Team notes explaining the ML techniques used (Korean). |
+| `README_KO.md` | Korean version of the project write-up. |
 
-### Step 2: 불량 설계 걸러내기 (Gatekeeper)
+## 3. Finite element model
 
-**문제**: Step 1에서 만든 10만 개의 가상 설계 중에는 실제로 만들면 부서지는 조합이 섞여 있습니다.
+### 3.1 Geometry and idealization
 
-**해결**: 원본 1,200개 데이터에서 "시뮬레이션이 성공한 것=1, 실패한 것=0"으로 분류 모델(Random Forest)을 훈련시켜, 물리적으로 불가능한 설계를 미리 걸러냅니다. 결과적으로 약 20%가 제거됩니다.
+- Lidded flip-chip package cross-section with six layers: substrate, underfill, die, TIM, lid (IHS) roof, and the adhesive under the lid foot. Geometry loosely based on a desktop CPU package.
+- Half model across the symmetry plane, meshed with 8-node quadratic plane elements (PLANE293 thermal, PLANE183 structural) with a 1 mm thickness (KEYOPT(3) = 3, i.e. plane stress in the structural run). Plane stress is a simplification for a package section; see Section 7.2.
+- The six bodies share nodes at their interfaces, so every interface is perfectly bonded. No contact or cohesive elements are used. Interface peel and shear stresses are therefore damage indicators: the model cannot show delamination itself.
+- Solder bumps are not modeled discretely. The underfill layer represents the bump/underfill composite.
+- Ansys Mechanical 2025 R2, Academic Student license. Mesh size depends on the geometry of each design point; one example design has 4,769 nodes and 1,471 elements.
 
-**사용한 기법 및 알고리즘**: Random Forest
+### 3.2 Materials
 
-### Step 3: '이상적인 목표'를 수학적으로 정의하기 (Pareto Frontier)
+| Layer | Model used | Key values |
+|---|---|---|
+| Silicon die | Linear elastic, isotropic | E = 162 GPa, ν = 0.22, α = 2.6 ppm/K |
+| Underfill (silica-filled epoxy) | Linear elastic + one-term Prony series | E = 9 GPa, ν = 0.3, α = 30 ppm/K |
+| Substrate (BT/ABF) | Orthotropic elastic | E = 22 / 10 GPa (in-plane / through-thickness), α = 15 / 30 ppm/K |
+| TIM (indium) | Elastic + generalized Garofalo (sinh) creep | E = 10.6 GPa, ν = 0.45, α = 32.1 ppm/K |
+| Lid (oxygen-free copper) | Elastic | E = 115 GPa, α = 17 ppm/K |
+| Lid adhesive (epoxy) | Temperature-dependent E (25–200 °C) and α (22–200 °C) | E from 3 GPa to 0.1 GPa, α from 30 to 100 ppm/K |
 
-**문제**: AI에게 "이런 결과를 만들어줘"라고 주문하려면, 먼저 "이상적인 결과"가 무엇인지 수치로 정의해야 합니다.
+Values come from the Ansys/Granta library or are typical datasheet-range values. They are not characterized materials of a specific product.
 
-**해결**: 기존 데이터 중 가장 우수한 상위 5~10%를 골라내고, 그 결과에서 응력 값을 10% 더 낮춘 **유토피아 타겟**을 만듭니다. "현실에서 가장 좋았던 것보다 살짝 더 좋은 목표"를 설정하는 것입니다. 이때 휨(WarpMax)과 박리(T_Tip_Peel) 두 가지만을 기준으로 최적 데이터를 선별합니다.
+### 3.3 Load history (300 s)
 
-**사용한 기법 및 알고리즘**: 파레토 비지배 정렬
+| Step | Time | Thermal load | Purpose |
+|---|---|---|---|
+| 1 | 0–100 s | Cool from 120 °C to 22 °C, no power. Creep off. | Residual stress from cooling after cure. The analysis starts at 120 °C because the epoxy layers cure at that temperature. |
+| 2 | 100–200 s | Volumetric heat generation in the die from an APDL table indexed by temperature: 2.745 W/mm³ up to 95 °C, 1.35 W/mm³ at 100 °C, 0.5 W/mm³ at 105 °C. Creep on. | Operating hot spot with throttling, creep in the indium TIM and relaxation in the underfill |
+| 3 | 200–300 s | Heat generation set to zero, cool to 22 °C. Creep on. | Residual deformation after one power cycle |
 
-### Step 4: AI로 역설계하기 (Inverse Design)
+Convection to 22 °C: h = 2,000 W/m²K on the top of the lid, standing in for the heatsink and fan, and 5 W/m²K on the other exposed surfaces. No convection on the symmetry edge. One-way coupling: the transient temperature field is mapped onto the structural model at each output time. The structural run is a transient analysis (HHT time integration, so inertia is included) with large-deflection effects on (NLGEOM). For this slow thermal loading a static analysis with time-dependent creep would have been the cleaner choice.
 
-**문제**: "이런 결과를 원한다" → "그러면 어떤 설계를 해야 하는가?"를 알아내야 합니다.
+### 3.4 Boundary conditions and mesh
 
-**해결**: 오토인코더(Autoencoder)라는 딥러닝 모델을 사용합니다. Step 3의 '유토피아 타겟'을 입력하면, 이를 구현할 수 있는 **P1~P6 두께의 초안**을 한 번의 계산으로 출력합니다.
+- Symmetry edge (x = 0) constrained in x, plus one node constrained in y. This removes rigid-body motion without restraining bending. A fully fixed bottom face would suppress the warpage itself.
+- Mapped quadrilateral mesh, 0.15 mm base size, with edge sizing to refine the thin layers. The base size is larger than the thinnest layers (TIM 0.04–0.08 mm, underfill 0.05–0.09 mm).
+- Outputs come from named selections used as virtual sensors: maximum vertical displacement (warpage), and stresses at the interface ends and in the die. Each interface-end value is a volume-weighted average over the elements attached to the end node, which can include elements of both materials. "Strain" channels are the total mechanical strain (EPTO), which excludes thermal strain.
 
-**사용한 기법 및 알고리즘**: 시계열 리샘플링, 사비츠키-골레이 필터, 1D-CNN 오토인코더, Residual Block (ResNet), U-Net Skip Connection, Upsample + Conv1d, Smooth L1 Loss, Total Variation Loss, 지도형 오토인코더, 다층 퍼셉트론 (MLP) 역매핑, StandardScaler
+## 4. Why I trusted the FE results, and how far
 
-### Step 5: 유전 알고리즘으로 미세 조정 (Fine-tuning)
+I had no measured warpage for this geometry, so I could not validate against experiment. The checks below were done during the project. They did not catch the two errors in Section 7.1. Checking when each peak occurs in time would have caught both, and is the check I would now run first.
 
-**문제**: Step 4의 초안은 대략적인 방향은 맞지만, 물리적으로 불가능한 수치가 포함될 수 있습니다.
+1. **Heat input in a thin section.** In a 1 mm-thick section, the CPU's total power cannot be applied as it is. It would be deposited into a slice that represents only a fraction of the real die. I applied heat as a volumetric generation density instead, in the solver's mm-based unit system, where power is in mW. The density is based on the specification of the CPU the geometry is modeled on (Intel i9-13900K, maximum turbo power 253 W). The temperature-indexed table was meant to throttle it and keep the die at 95–105 °C. It did not (Section 7.1).
+2. **Physical sign and shape of the response.** Across the design space the warpage history falls into three families: concave up, nearly flat, and concave down, depending on the thickness balance between the silicon die and the higher-CTE layers around it. This is qualitatively consistent with bimetal-strip (Timoshenko) theory. It is a check on direction, not on magnitude.
+3. **Boundary conditions that do not create the answer.** See Section 3.4.
+4. **Failed solutions treated as information.** 884 of the 1,200 design points solved; about 26 % failed at extreme thickness combinations. The cause was not diagnosed. I labeled every design point as solved or failed and trained a classifier on that label. The classifier is used twice: to screen the augmented samples, and as a constraint inside the optimization.
+5. **Final design re-solved in FE.** The surrogate only proposes the final design. The numbers in Section 1 come from a new FE run of that design.
 
-**해결**: 유전 알고리즘(NSGA-II)을 사용하여 초안을 기준으로 ±10% 범위 내에서 미세 조정합니다. 핵심은 **물리적 한계를 넘는 설계에 거대한 벌점(+999,999점)을 부여**하여 즉시 탈락시키는 것입니다.
+## 5. Surrogate and optimization
 
-**사용한 기법 및 알고리즘**: NSGA-II (다목적 유전 알고리즘), 강건 최적화, Feasibility Rule (pymoo G Matrix), Knee Point (최적 밸런스 점 추출)
+### 5.1 Data
 
-### Step 6: 실제 시뮬레이션으로 최종 검증 (Digital Twin)
+- DOE: 1,200 design points in six thicknesses (mm): substrate 0.80–1.10, underfill 0.05–0.09, die 0.60–0.72, adhesive 0.10–0.30, lid roof 1.20–1.80, TIM 0.04–0.08. The ranges follow process considerations: substrate layer count, bump height, back-grinding, adhesive dispense volume, package height, and minimum TIM coverage.
+- A Python script drives Ansys in batches of 50 and continues past failed cases. The 884 solved cases took six days of continuous running on one desktop, roughly 10 minutes per case. The month before that went into the literature review, the automation script and trial runs.
+- Each case produces 300 s time histories for 15 output channels.
 
-**마지막 단계**: AI가 찾아낸 최적 설계(P1~P6)를 실제 시뮬레이션 프로그램(Ansys)에 다시 넣어서, 정말로 좋은 결과가 나오는지 확인합니다. 최초 설계와 비교하여 휨과 박리가 얼마나 줄었는지를 검증합니다.
+### 5.2 Models
 
+- **Targets.** For each channel the surrogate is trained on the peak absolute value over the full history. The intent was to capture the worst state in the cycle. Section 7.1 shows that for die stress and peel the peak sits at the first time step, so this choice made the targets record a setup error. A time window over the physically meaningful part of the cycle would have been the better target.
+- **Surrogate.** Gaussian-process regression with a Matern (ν = 2.5) ARD kernel plus a white-noise kernel, standardized inputs, one model per channel. 15 % of the solved cases are held out as a test set. 5-fold cross-validation runs on the remaining 85 %, and a gap of more than 0.10 between CV and test R² is flagged as possible overfitting. GPR was chosen because it returns a predictive standard deviation that the optimizer can use.
+- **Feasibility classifier.** Random forest on the solved/failed label. Applied to 100,000 Latin-hypercube samples, it removed about 20 % as likely to fail.
+- **Inverse-design drafts.** A 1D-CNN autoencoder trained on the time histories maps target responses back to thicknesses and supplies a set of draft designs.
+- **Optimization.** NSGA-II (pymoo, population 200, 100 generations) runs separately from each draft, within ±10 % of the draft and clipped to the DOE bounds. Two objectives: the predicted peak warpage and the predicted top-interface peel stress, both as GPR means. Six inequality constraints: for five other channels, the prediction + 2σ must stay below a limit (die σ_y 120 MPa, bottom-interface average peel 0.1 MPa, bottom-interface von Mises 45 MPa, top-interface mechanical strain 0.02, top-interface von Mises 65 MPa), and the feasibility classifier must predict a successful solve. The local Pareto sets are merged, and the final design is the point closest to the ideal point in normalized objective space (labeled "knee" in the notebook).
+- **Where the optimum landed.** Five of the six thicknesses of the selected design sit on the DOE bounds. The optimizer mostly followed monotonic trends to a corner of the box, so the GA added less than its cost suggests.
 
-## 12. 결과 분석
+### 5.3 How good the surrogate is, per channel
 
-### 12.1 step 별 시각화 그래프 및 분석
+Accuracy differs strongly by channel. Peak warpage reaches R² 0.999 in 5-fold CV and 0.9995 on the hold-out set. Top-interface peel stress reaches 0.74 in CV but only 0.49 on the hold-out set: the model captures the trend but scatters at the point level, and the CV–test gap is itself a warning. Across all 15 channels the mean is 0.49 (CV) and 0.43 (test).
 
-### Step 1: 대리 모델(Surrogate)을 통한 데이터 증강 (Data Augmentation)
-Case A : XGboost + LHS, Case B: GPR + ARD 커널 + LHS, Case C: Tabular ResNet + Bayesian Optimization 로 나누어 진행
-<img width="2151" height="1183" alt="image" src="https://github.com/user-attachments/assets/dc245223-a80f-4032-9c10-9664ab29fd98" />
+Even for warpage, the error against a fresh FE solve of the optimized design is 8.6 %, about 2.7 times the GPR σ. The optimum sits on a corner of the sampled space, where a GP is least constrained. I therefore treat the fresh-solve error, not the R², as the accuracy figure to quote.
 
- <Fig 5. Y 변수 피크값 분포 히스토그램>
- 
-각 응력/변형 채널의 피크 분포를 확인하여 편향(skew)이나 이상치 진단
+My interpretation of the peel scatter: warpage is a global, smooth function of the stack's bending stiffness and CTE mismatch. Peel stress at the interface end sits next to a bi-material free edge, where the elastic solution is singular, and the extracted value is an average over elements whose size changes with every thickness combination. The peel objective uses the GPR mean only, so for this channel the protection is the fresh FE solve of the final design, not the optimizer. In a next iteration I would put the peel σ into the objective as well.
 
-<img width="1481" height="471" alt="image" src="https://github.com/user-attachments/assets/8a7445b0-93b0-4885-8f15-ebb9b120f678" />
+Agreement between the surrogate and a fresh FE solve of the selected design, for the seven channels I kept as usable:
 
-<Fig 6. 상관계수 히트맵>
-
-어떤 두께 변수(P)가 어떤 응력(Y)에 강하게 영향을 미치는지 파악
-
-<img width="2391" height="591" alt="image" src="https://github.com/user-attachments/assets/e6281223-8201-4bb3-b980-8f7a4dc5a2e8" />
-
-<Fig 7. GPR의 모델 성능 평가>
-
-[Graph A] 변수별 학습 성취도 (R²)
-거시적인 휨(Warpage) 물리 법칙은 AI가 완벽히 파악(R² $\approx$ 1.0), 일부 변수는 미시적 비선형성을 가져 AI가 경향성은 알겠는데 완벽한 수식은 못 찾았다.   
-이를 통해 R2 score가 높은 핵심 7개 변수 WarpMax, T_Tip_Peel, Die_SY_Max, B_Avg_Peel, B_Tip_SEQV, T_Tip_Strain, T_Tip_SEQV을 중심으로 해석을 진행합니다.  
-
-[Graph B] 실제 vs 예측 산점도 (예측 해상도)
-휨 예측은 100%에 가까운 디지털 트윈 수준으로 일치하지만, 박리 응력은 올바른 방향성(트렌드)만 잡을 뿐 핀포인트 수치 예측에는 다소 넓게 흩뿌려져(Scatter) 있습니다.
-
-[Graph C] GPR 불확실성(σ) 분포 (강건 설계의 핵심
-AI가 박리 응력처럼 자신이 예측하기 어려운 구간(높은 σ)을 스스로 인지하고 수치화한 결과입니다. WarpMax (파란색 좁은 탑): 불확실성( $\sigma$)이 0 근처에 뾰족하게 몰려 있습니다.
-T_Tip_Peel (주황색 넓은 산): 불확실성( $\sigma$)이 우측으로 넓게 퍼져 있습니다.
-이 주황색 넓은 산(높은 $\sigma$)의 존재를 확인했기 때문에, Step 5 유전 알고리즘에서 목적함수 + 2 $\sigma$라는 강건 최적화를 적용하게 되었습니다.
-
-<img width="1911" height="948" alt="image" src="https://github.com/user-attachments/assets/c37d49ae-934f-497d-ab4b-6036d4d17fd9" />
-
-<Fig 8. GPR + ARD 커널 + LHS의 증강 데이터 품질 검증>
-
-<img width="1911" height="948" alt="image" src="https://github.com/user-attachments/assets/7b8faaa1-8cd5-4dda-93c1-e3d488072dc2" />
-
-<Fig 9. XGboost + LHS의 증강 데이터 품질 검증>
-
-<img width="2151" height="1012" alt="image" src="https://github.com/user-attachments/assets/69e8cc62-8f35-43f0-8378-e0653f425217" />
-
-<Fig 10. Tabular Resnet + Bayesian Optimization의 증강 데이터 품질 검증>
-
-x축은 예측된 물리량, Y축 데이터 빈도수
-LHS의 경우 골고루 데이터를 난수화 하다보니 극단 적인 형상도 포함 되어 양 끝단 뿔 형상이 warpmax 그래프에서 확인이 가능하다. 
-XGBoost경우 트리 기반 모델의 특성으로 뿔 형상이 강화된다.
-Bayesian Optimization은 최적화 과정이 포함되기 대문에 최적 조건에 몰리는 형상을 확인 가능하다.
-
-### Step 2: 은닉 제약조건 분류기(Gatekeeper)를 통한 필터링
-
-**Random Forest** (n_estimators=300, max_depth=7, class_weight='balanced')를 통해 분류된 결측치 생성 예측 데이터는 제거한다. -> 결과 20% 제거
-
-<img width="1911" height="948" alt="image" src="https://github.com/user-attachments/assets/75bec92a-f98c-488a-b001-12bc2c67c2dc" />
-
-<Fig 11. gpr의 분류기 이후 증강 데이터 성능 비교 (max peak)>
-
-분류기 이후 warpmax의 양 뿔 형상이 제거된 것을 확인 할수 있다. 
-XGBoost의 경우 뿔 형상의 비중이 높아 분류기로 완전히 제거되지 않았다.
-
-### Step 3: 파레토 프론티어 (Pareto Frontier) 타겟 곡선 추출
-
-<img width="1071" height="711" alt="image" src="https://github.com/user-attachments/assets/32b5ef4c-f8f1-4652-9824-258697fccffa" />
-
-<Fig 12. 파레토 프론티어 warpmax(휘어짐) vs T_tip_peel(박리)>
-
-위에서 선택한 R2 score가 높은 핵심 7개 변수만 추출하여 유토피아 텐서를 생성한다.
-유토피아 텐서란 **현실에는 존재할 수 없는 완벽한 이상향의 물리적 상태**를 수학적으로 정의한 텐서이고
-Step 4 역설계 모델(1D-CNN)의 입력 텐서로써 사용이 된다. 
-그러나 이 과정에서 물리적으로 모순된 치수 조합이 나올수 있기 때문에 step 5에서 미세튜닝 작업을 거쳐야합니다.
-
-### Step 4: 딥러닝 기반 역설계 (Inverse Design) 초안 출력
-Step 3에서 생성된 유토피아 타겟 텐서(7채널 × 617 timestep)를 입력하면,
-이를 구현할 수 있는 **최적의 P1~P6 설계변수 초안**을 출력하는 과정입니다. 
-
-원본 시계열에 **사비츠키-골레이 필터**로 메쉬 노이즈를 제거한 뒤, **ResNet 잔차 연결 + U-Net Skip Connection** 구조의 오토인코더가 7채널×600 timestep을 32차원 잠재 벡터로 압축한다.
-학습 시 **Smooth L1 + TV Loss**로 계단 경계의 깁스 현상과 평탄 구간 잔물결을 동시에 억제하며, 지도형 오토인코더(Supervised AE)가 잠재 벡터에 P1-P6 정보를 강제 주입하여 U-Net의 정보 우회 현상을 방지한다.
-최종적으로 유토피아 타겟 텐서를 학습된 Encoder로 압축한 뒤, MLP 역매핑이 잠재 벡터로부터 P1-P6 설계변수 초안을 도출하여 Step 5 NSGA-II의 시작점으로 전달한다.
-pymoo는 NSGA-II의 진화 루프 + 제약조건 처리 + 비지배 정렬을 패키지화한 라이브러리입니다.
-
-위 기법들은 원본 데이터의 노이즈를 제거하고 오토인코더 복원의 깁스 현상 (없던 노이즈를 생성), 언더피팅등을 방지 하기위해 적용된 것들이다.
-
-<img width="2149" height="471" alt="image" src="https://github.com/user-attachments/assets/314594d4-3785-4698-ba67-6f9be368964b" />
-
-<Fig 13. 오토인코더 학습 곡선, 복원 품질, 잠재 공간 시각화>
-
-오토인코더의 학습 곡선을 보면 train loss는 0.02 가까이 수렴하는 것을 확인할수 있다. val loss는 복원 오차 + 평탄화 + P예측 오차(Sup_Loss)를 모두 포함하기 때문에     
-잠재 변수 z(오토인코더로 압축된 단순 벡터)에서 P1~P6 6개의 물리 변수를 정확히 역추적하는 것 때문에 수치가 크지만 복원 오차 자체는 0.02에 근접하다.     
-아래 Tabular ResNet + Bayesian Optimization의 경우 복원 오차만 그래프에 반영해 train loss 보다 더 작은 수치로 수렴하는 것을 볼 수 있다.
-
-<img width="2151" height="471" alt="image" src="https://github.com/user-attachments/assets/9f9c675c-5095-4d7a-bd74-8706e07030df" />
-
-<Fig 14. Tabular + Bayesian 오토인코더 학습 곡선, 복원 품질, 잠재 공간 시각화>
-
-복원 품질은 매우 우수한 결과가 나온 것을 볼수 있다. 
-
-세번째 그래프는 오토인코더의 잠재공간 시각화이다.    
-
-<img width="512" height="339" alt="복원 3" src="https://github.com/user-attachments/assets/12c30326-5918-4907-a117-798de7bf2aad" />
-<img width="512" height="339" alt="복원 2" src="https://github.com/user-attachments/assets/8723f966-fc7d-4a3d-b146-da41512d2bd6" />
-<img width="512" height="339" alt="복원 1" src="https://github.com/user-attachments/assets/b52c4437-9b7a-40d3-94d5-1dfcc585ec85" />
-
-<Fig 15. 오토인코더 복원 품질 그래프에서 원본 그래프의 3가지 타입>
-
-열팽창계수의 차이에 의해 두께 패러미터 조합별로 위로 휘거나 별로 휘지 않거나 아래로 휘는 3가지 패턴이 발생하고 스텝이 넘어갈때 CAE프로그램 해석에서 극단적인 조건 변화에 의한 노이즈가 발생하는것을 확인할수 있다.
-
-<img width="1673" height="948" alt="image" src="https://github.com/user-attachments/assets/099c9d4d-6b96-47c7-ac72-c0647ee6d445" />
-
-<Fig 16. 역매핑 성능 평가>
-
-역매핑(잠재 변수 z를 보고, 그런 결과를 만들어내기 위한 설계 치수를 역산하는 것, 즉 최적설계 치수를 구하는 과정) 결과 우수한 선형 형태를 확인할수 있다. P6의 경우 스케일의 차이이고 수치를 보면 소수점 단위로 매우 밀착했음을 알수 있다.
-$y=x$ 그래프(대각선 점선)에 수렴한다는 것은 주문한 목표 성능(Target)"과 "AI가 역산출한 설계도로 확인한 실제 성능(Achieved)"이 오차 없이 일치함을 의미합니다.
-
-### Step 5: 머신러닝 미세 튜닝 (Fine-tuning via GA & Penalty Limits)
-
-Step 4에서 도출된 P1~P6 초안을 바탕으로 **NSGA-II 유전 알고리즘**을 실행하여
-최종 최적 설계변수를 도출한다. 물리적 한계치(Limit)를 초과하는 설계는
-페널티로 즉시 도태시켜 안전한 최적해만 생존시킨다.
-
-1. 패러미터 별로 바운더리를 초과하지 않도록 클리핑 적용
-2. GPR 대리 모델로 나머지 응력을 예측하여 재료 한계치 초과 여부를 판정한다.
-한계치를 넘으면 Loss에 대형 페널티를 부여하여 해당 개체를 즉시 도태시킨다.
-3. WarpMax(휘어짐)과 T_Tip_Peel(박리)의 가중합을 최소화하는것이 목표
-
-<img width="2151" height="831" alt="image" src="https://github.com/user-attachments/assets/8235d7ea-a091-4cf4-872a-b6b56e016b60" />
-
-<Fig 17. top 5 최적 설계안>
-
- Knee Point (추천, 최적 밸런스), WarpMax 최소 우선, T_Tip_Peel 최소 우선, 파레토 중간 트레이드오프, σ 총합 최소 (최고 신뢰도) 등 우선도에 따라 다양한 최적 설계 조건이 도출.
-
- 이중 knee point(두 가지 목적 함수(예: X축=WarpMax, Y축=T_Tip_Peel)를 그래프로 그렸을 때, 곡선이 마치 사람의 '구부린 무릎'처럼 급격하게 꺾이는 지점) 수치를 최종 선택하였다.
-
- 
-### 12.2 최적 설계 전후 비교 
-
-<img width="719" height="236" alt="결과 교차 검증" src="https://github.com/user-attachments/assets/48fe6de2-326e-4f30-b3da-770ec55c66e8" />
-
-<img width="719" height="236" alt="JMS결과 교차 검증" src="https://github.com/user-attachments/assets/aabb03d4-462e-4ca0-b6cc-118256385734" />
-
-<fig 18. Case B: GPR + ARD 커널 + LHS와 Case C: Tabular ResNet + Bayesian Optimization의 개선 전후 개선율>
-
-비교용으로 패러미터 범위 이내의 임의의 수치로 만든 비교군과 case B, C의 휘어짐(warpmax), 박리(T_Tip_peel), 다이 깨짐(Die_SY_Max)를 비교하면 둘다 모두 우수하게 개선 된것을 확인 할수 있다.
-
-임의의 수치 결과는 휘어짐, 박리가 발생하는 수치였지만 case B, C는 모두 방지되는 안전 영역대에 도달하였다.
-
-<img width="1600" height="444" alt="개선 결과 시계열 그래프" src="https://github.com/user-attachments/assets/200b3f6b-910f-4945-9430-c92dff2f5a2b" />
-
-<fig 19. Case B: GPR + ARD 커널 + LHS의 개선 전후 시계열 그래프 비교>
-
-시계열 전체 그래프를 보아도 크게 개선 된 것을 확인할 수 있다.
-
-### 12.3 대리모델 성능평가
-
-step 1에서 학습 시킨 대리모델의 성능이 어느정도 인지 실제 CAE 프로그램 결과와 일치율을 비교해보았다.
-이는 대리모델 논문들에서도 자주 사용되는 성능 확인 방식이다.
-
-<img width="600" height="900" alt="대리 모델 성능 결과" src="https://github.com/user-attachments/assets/1a63aaf5-7c4b-4f0c-8653-17f4c026a9f4" />
-
-<fig 20. 대리모델 성능평가>
-
-결과 휘어짐과 박리를 보여주는 핵심 컬럼인 warpmax와 t_tip_peel은 90% 이상의 우수한 일치율을 보여주었다.
-이외에도 좋은 일치율이지만 낮은 신뢰도인 컬럼도 있었고 T_avg_peel과 같이 노이즈에 의해 엉망이 결과가 나온 컬럼도 있었다.
-
-### 12.4 ai모델 학습시 공학적 제한의 필요성 (미세 튜닝의 필요성)
-
-<img width="707" height="255" alt="결과 교차 검증" src="https://github.com/user-attachments/assets/7abdc6a5-a379-4bc9-a298-0a9c66aedb2f" />
-
-<Fig 21. Case A : XGboost + LHS의 압도적으로 뛰어난 개선 품질>
-
-<img width="2561" height="1356" alt="directional deformation 300s" src="https://github.com/user-attachments/assets/6a82f511-8bd9-4321-964a-931ea8f12682" />
-
-<Fig 22. Case A : XGboost + LHS의 물리적 비현실적인 형상>
-
-미세 튜닝에서 바운더리에 대한 클리핑이 적용 되지 않는다면 위 결과의 기판 두께 0.01mm같은 비현실적인 형상이 도출될수 있다.    
-단순 수치적으로는 최적의 결과를 도출했기 때문에 우수한 개선 결과를 보였다.
-현실적인 결과를 출력하도록 구체적인 제한이 필요하다.
-
-## 13. 개선 방안
-
-* 13.1 패러미터의 변경
-  
-  이번 실험에서 선정한 두께 패러미터는 실제로는 파운드리나 칩 설계사가 이미 고정해놓은 상수로 변경이 어렵습니다.
-두께의 경우 소숫점 단위의 최적 수치를 도출하더라도 절대 이와 정확한 수치를 적용하기 어렵습니다. 현실적으로 가공오차는 필연적이며 정밀가공을 하더라도 단가나 납기의 문제가 발생합니다.
-warpage의 경우 핵심 요인이 CTE(열팽창계수 차이), 온도변화량, 탄성계수, 두께 이기 때문에 EMC의 배합(CTE), 공정온도 (이번 실험에서는 120 -> 22도로 고정), si-bridge 두께나 substrtate의 내부 구조 등이 더 좋은 패러미터 입니다.
-(reference. Artificial Intelligence-Based Warpage Prediction Model for Accelerating Thermo-Mechanical Simulation in Advanced Packaging,  2025 IEEE 75th Electronic Components and Technology Conference (ECTC).)
-
-* 13.2 CAE 시뮬레이션 고도화
-  
-  본 프로젝트에서는 2D 모델링을 사용하여 기판 등 파트의 형상의 복잡성을 단순화 하였습니다.
-또한, 팬에 의한 냉각 같은 유동 해석 문제도 간략화를 통해 생략했습니다.
-실제 현실에 가까운 결과를 원할 경우 실제 3d 형상에 유동해석도 포함해야 합니다만
-이 경우 실제 논문들에서 사용하는 슈퍼 컴퓨터를 사용하지 않으면 몇 개월을 24시간 풀로 돌려도 충분한 데이터를 얻을수 없습니다
-
-* 13.3 대리모델의 방향성
-
-   본래 기존의 대리모델의 개념에 맞게 구현하려면 모든 time step에 대응하는 시계열 데이터를 예측하고 구현하는 대리모델을 만들어야 하지만 이는 논문 수준의 매우 어려운 작업이기에 이번에는 절대값의 최대치만 예측하는 대리모델을 구현했습니다.
-하지만 높은 정확도의 시계열 데이터를 예측하는 대리모델을 구현할 경우 step4 에서 학습시킬때 더 많은 데이터를 기반으로 더 정확한 결과를 도출할 수 있습니다.
-
-* 13.4 플립칩(Flip-Chip) 패키지 열변형 3-Step 시나리오의 오류
-
-   각 파트들이 본래 상온에서 가공되기 때문에 상온에서 잔류응력이 없고 고온경화 조건인 현재의 step 1구간에서 열변형이 일어나도록 반영이 되어야 합니다.
-따라서 현재 step 1앞에 상온 상태의 조건을 한개 더 추가하여 총 step 4개의 시나리오가 되어야 정확합니다.
-
-
-
-
-
-
-
-
-
-
-
-
-
+| Channel | FE peak | GPR prediction | Error | Hold-out R² |
+|---|---|---|---|---|
+| Warpage (max vertical displacement) | −0.10 mm | −0.11 mm | 8.6 % | 1.000 |
+| Top-interface peel stress | −27.6 MPa | −29.0 MPa | 5.1 % | 0.487 |
+| Top-interface von Mises | 30.0 MPa | 29.5 MPa | 1.6 % | 0.330 |
+| Top-interface mechanical strain | 0.0030 | 0.0030 | 2.9 % | 0.740 |
+| Bottom-interface von Mises | 25.8 MPa | 25.3 MPa | 1.8 % | 0.750 |
+| Bottom-interface average peel | −0.02 MPa | −0.01 MPa | 50.7 % | 0.829 |
+| Peak die stress (σ_y) | −74.8 MPa | −66.7 MPa | 10.8 % | 0.862 |
+
+The seven channels were fixed in an earlier training run by a hold-out R² threshold of 0.58. In the final run shown here, two of them fell below that threshold (top-interface peel 0.49, top-interface von Mises 0.33). I kept the channel set unchanged rather than re-select after seeing the result. The top-interface von Mises is a constraint and carries the +2σ margin. The top-interface peel is an objective on the GPR mean, so its check is the fresh FE solve in the table above. The bottom-interface average peel is near zero, so its relative error is large even though its R² is high. Channels such as the top-interface average peel (R² 0.012) were excluded as noise-dominated.
+
+## 6. References
+
+The project started from [1] and [2]: a learned warpage predictor trained on thermo-mechanical FE results for advanced packages, and machine-learning predictions on FE results for power-electronics package design. I then read [3]–[7] to see how data-driven models are built on simulation, sensor and test data in other reliability and engineering problems.
+
+1. J. Lee, S. W. Lee, T. S. Kim, D. Kwon, "Artificial Intelligence-Based Warpage Prediction Model for Accelerating Thermo-Mechanical Simulation in Advanced Packaging," *Proc. IEEE 75th Electronic Components and Technology Conference (ECTC)*, pp. 1570–1576, 2025.
+2. P. V. Acharya, M. Lokanathan, A. Ouroua, R. Hebner, S. Strank, V. Bahadur, "Machine Learning-Based Predictions of Benefits of High Thermal Conductivity Encapsulation Materials for Power Electronics Packaging," *J. Electron. Packag.* 143(4), 041109, 2021.
+3. S. K. Panigrahy, F. X. Che, Y. C. Ong, H. W. Ng, G. Kumar, "Deep Learning Study on Memory IC Package Warpage Using Deep Neural Network and Finite Element Simulation," *Chips* 4(3), 35, 2025.
+4. M. Z. Akhtar, M. Schmid, A. Zippelius, G. Elger, "Solder joint lifetime model using AI framework operating on FEA data," *Eng. Fail. Anal.* 167, 109032, 2025.
+5. J. Yang, Y. Wu, X. Liu, "Proton Exchange Membrane Fuel Cell Power Prediction Based on Ridge Regression and Convolutional Neural Network Data-Driven Model," *Sustainability* 15(14), 11010, 2023.
+6. G. Ahn, H. Yun, S. Hur, S. Lim, "A Time-Series Data Generation Method to Predict Remaining Useful Life," *Processes* 9(7), 1115, 2021.
+7. X. Zhang et al., "Mechanical Behavior and Failure Prediction of Cylindrical Lithium-Ion Batteries under Mechanical Abuse Using Data-Driven Machine Learning," *SSRN Electronic Journal*, 4767240, 2024.
+
+## 7. Post-review findings, limitations and what I would change
+
+### 7.1 Two setup errors found on re-check (December 2026)
+
+I re-read the solver input and counted, over all 884 solved cases, the time at which each target peak occurs.
+
+1. **Copper lid reference temperature.** The substrate, underfill, die, TIM and adhesive have a strain-free reference of 120 °C. The copper lid has none in the solver input and falls back to the global 22 °C (the exported material library lists 20 °C, which did not reach the solver). The lid therefore carries about 98 K of thermal strain at t = 0, when the whole package is at 120 °C and should be stress-free. Result: the die σ_y peak occurs at the first output time (t = 0.1 s) in 884 of 884 cases (median −87 MPa), and the top-interface peel peak in 830 of 884 (median −35 MPa). These two targets mostly measure the lid mismatch, not the thermal cycle. The original Korean write-up (§13.4) had already noted that the stress-free state was wrong; the re-check shows that it dominates the targets.
+2. **Thermal overshoot at the start of heating.** At the first increment of step 2 the die temperature jumps to 205 °C, then settles to about 118 °C by t = 200 s. The 95–105 °C band was never reached. A likely reason is that the temperature-indexed heat generation lags one increment behind the temperature it depends on, with a 1 s first increment. The warpage peak occurs at t = 100–101 s in 864 of 884 cases, so it records this overshoot.
+
+**What this means.** The reported reductions compare two designs inside the same model, so they are internally consistent, but they do not describe a real package. The fix is small: set the lid reference temperature, start step 2 with much smaller increments or ramp the heat input, and restrict the targets to a time window after the transients. Re-running the baseline and the selected design with those changes is the next step. I have not done that re-run, so I do not claim that the ranking of designs survives it.
+
+### 7.2 Other limitations
+
+1. **Section idealization.** The structural section is solved in plane stress with a 1 mm thickness. A package cross-section is closer to plane strain, or should be a 3D quarter model. Plane stress removes the out-of-plane constraint, which changes the die and underfill stresses systematically. I have not checked how much.
+2. **No mesh convergence study.** The goal was a surrogate on a simple 2D section, so I fixed one mesh setting and did not test convergence, including on the interface-end stresses. The 0.15 mm base size is coarse relative to the TIM and underfill thicknesses, and the license would have allowed a much finer mesh. Given the free-edge singularity, I would replace the element averages by a distance-averaged stress or an energy-based measure (e.g. J-integral or VCCT on a pre-defined crack) before using them as design targets.
+3. **Stress-free history.** Beyond the lid error, only the cured epoxy layers physically lock in at 120 °C, while the other parts are made at room temperature. A correct history needs an extra step: assemble at room temperature, heat to cure, set the reference per material, then cool.
+4. **Design variables.** Layer thicknesses are largely fixed by the foundry and the OSAT. Mold/underfill CTE and modulus, process temperatures and substrate build-up are more realistic levers [1].
+5. **Viscoelastic data.** The underfill relaxation is a one-term Prony series with τ = 10 s and no temperature shift function. The shear modulus relaxes to 45 % of its initial value (bulk to 95 %), and with τ = 10 s that relaxation is essentially over within each 100 s step. A measured master curve with WLF or Arrhenius shift is needed before the time-dependent part of the response means anything.
+6. **Peak-only surrogate.** Predicting the full time history would allow fatigue or creep-damage metrics and would have exposed the timing problem in 7.1 earlier.
+7. **No experimental anchor.** The next step after the fixes in 7.1 would be to calibrate on measured warpage versus temperature (shadow moiré or DIC) for one known package, then check whether the surrogate ranking still holds.
+
+## 8. How I used AI tools
+
+I used two LLMs for different jobs. Gemini explained physical principles and Ansys operation, and translated and summarized papers. Claude drafted the first versions of the Python code. I then used Gemini again to cross-check the training results. I treated their output as hypotheses, not results. The decisions below were mine, and each one has a physical or engineering reason given above:
+
+- starting the history at the cure temperature, and the three-step load history (Section 3.3);
+- support conditions that allow free bending (Section 3.4);
+- heat input as a volumetric density in consistent units (Section 4.1);
+- search bounds taken from process considerations, not from the optimizer (Section 5.1);
+- treating failed solves as a feasibility label (Section 4.4);
+- prediction + 2σ on the stress constraints, and the failure classifier as a constraint (Section 5.2);
+- re-solving the final design in FE before reporting any improvement (Section 4.5);
+- and, on re-check, counting when each peak occurs, which exposed the errors in Section 7.1.

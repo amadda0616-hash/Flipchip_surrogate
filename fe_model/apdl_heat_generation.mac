@@ -1,0 +1,42 @@
+! APDL command snippets used in the Transient Thermal analysis (Ansys Mechanical 2025 R2).
+! Unit system: Workbench Metric (mm, kg, N, s, mV, mA) -> power in mW, so 2745 mW/mm^3 = 2.745 W/mm^3.
+! Extracted unchanged from the solver input (ds.dat) of the final model.
+
+! ===== Load step 2 (100-200 s): temperature-indexed die heat generation =====
+! --- Thermal Throttling Control APDL ---
+! 1. Create a switching table for heat generation based on temperature (TEMP)
+*DIM, THROT_TABLE, TABLE, 4, 1, 1, TEMP
+
+! 2. Define temperature-heat generation curve (13900K throttling profile - Unit: mW/mm^3)
+THROT_TABLE(1,0) = 22     
+THROT_TABLE(1,1) = 2745   ! (Modified: 2.745 W -> 2745 mW)
+
+THROT_TABLE(2,0) = 95     
+THROT_TABLE(2,1) = 2745   ! (Modified)
+
+THROT_TABLE(3,0) = 100    
+THROT_TABLE(3,1) = 1350   ! (Modified: 1.35 W -> 1350 mW)
+
+THROT_TABLE(4,0) = 105    
+THROT_TABLE(4,1) = 500    ! (Modified: 0.5 W -> 500 mW)
+
+! 3. Select the Die component using Named Selection
+! (Note: Ensure the Named Selection is exactly 'DIE_HEAT')
+CMSEL, S, DIE_HEAT
+
+! 4. Apply temperature-dependent volumetric heat generation (HGEN) to the selected die
+BFE, ALL, HGEN, 1, %THROT_TABLE%
+
+! 5. Reset selection filter to prevent solver conflicts
+ALLSEL, ALL
+
+! ===== Load step 3 (200-300 s): heat generation off =====
+! --- Step 3: Turn off heat generation for cooling ---
+! 1. Select the Die component
+CMSEL, S, DIE_HEAT
+
+! 2. Force heat generation (HGEN) to 0
+BFE, ALL, HGEN, 1, 0
+
+! 3. Reset selection filter
+ALLSEL, ALL

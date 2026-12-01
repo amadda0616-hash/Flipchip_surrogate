@@ -1,0 +1,13 @@
+# Python packages imported by the notebooks in JH/ (versions not pinned; the notebooks ran in early 2026)
+numpy
+pandas
+scipy
+scikit-learn
+xgboost
+pymoo
+torch
+tensorflow
+matplotlib
+seaborn
+joblib
+tqdm

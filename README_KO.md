@@ -1,3 +1,5 @@
+> English version: [README.md](README.md)
+
 # Flipchip_surrogate
 # 🚀 AI 기반 반도체 패키지 신뢰성 예측 프로젝트
 ## 반도체가 열변형에 의해 휘어지고 깨지고 뜯어지는 것을 ai로 예측합니다.
@@ -52,7 +54,7 @@
 AI 특유의 꼼수(Reward Hacking)나 메쉬 붕괴 에러를 원천 차단하는 **제조 가능한 강건 최적화(Robust Optimization)** 를 달성한 것이 본 연구의 가장 큰 차별점입니다.    
       
 References[1] Panigrahy, S. K., Che, F. X., Ong, Y. C., Ng, H. W., & Kumar, G. (2025). Deep Learning Study on Memory IC Package Warpage Using Deep Neural Network and Finite Element Simulation. Chips, 4, 35.    
-[2] Acharya, P. V., Lokanathan, M., Ouroua, A., Hebner, R., Strank, S., & Bahadur, V. (2018). Machine Learning-Based Predictions of Benefits of High Thermal Conductivity Encapsulation Materials for Power Electronics Packaging. Journal of Electronic Packaging, 140(4), 041109.    
+[2] Acharya, P. V., Lokanathan, M., Ouroua, A., Hebner, R., Strank, S., & Bahadur, V. (2021). Machine Learning-Based Predictions of Benefits of High Thermal Conductivity Encapsulation Materials for Power Electronics Packaging. Journal of Electronic Packaging, 143(4), 041109.    
 [3] Yang, J., Wu, Y., & Liu, X. (2023). Proton Exchange Membrane Fuel Cell Power Prediction Based on Ridge Regression and Convolutional Neural Network Data-Driven Model. Sustainability, 15(14), 11010.    
 [4] Akhtar, M. Z., Schmid, M., Zippelius, A., & Elger, G. (2025). Solder joint lifetime model using AI framework operating on FEA data. Engineering Failure Analysis, 167, 109032.    
 [5] Ahn, G., Yun, H., Hur, S., & Lim, S. (2021). A Time-Series Data Generation Method to Predict Remaining Useful Life. Processes, 9(7), 1115.     
@@ -109,12 +111,12 @@ References[1] Panigrahy, S. K., Che, F. X., Ong, Y. C., Ng, H. W., & Kumar, G. (
 
 | 분류 | 파라미터명 | 탐색 범위 (Min ~ Max) | 물리적 의미 및 설정 사유 |
 | :--- | :--- | :--- | :--- |
-| **기판/접착** | `P1 (Substrate)` | **0.80 ~ 1.20 mm** (기준 1.01) | 기판 층수(Layer) 변경에 따른 베이스 구조 강성 변화 범위 |
+| **기판/접착** | `P1 (Substrate)` | **0.80 ~ 1.10 mm** | 기판 층수(Layer) 변경에 따른 베이스 구조 강성 변화 범위 |
 | **(언더필)** | `P2 (Underfill)` | **0.05 ~ 0.09 mm** (기준 0.07) | 솔더 범프(Solder Bump) 높이에 종속되므로 타이트한 공차 부여 |
-| **(열/응력원)**| `P3 (Die)` | **0.60 ~ 0.85 mm** (기준 0.74) | 웨이퍼 백그라인딩(Back-grinding) 한계 및 표준 두께 반영 |
+| **(열/응력원)**| `P3 (Die)` | **0.60 ~ 0.72 mm** | 웨이퍼 백그라인딩(Back-grinding) 한계 및 표준 두께 반영 |
 | **(지지부)** | `P4 (Adhesive)` | **0.10 ~ 0.30 mm** (기준 0.19) | 실런트 도포량 한계 (접착력 확보 및 다리 들뜸/파고듬 방지) |
 | **상단 덮개** | `P5 (IHS roof)` | **1.20 ~ 1.80 mm** (기준 1.50) | 뚜껑 강성 확보 및 전체 패키지 규격(Height) 준수 마지노선 |
-| **내부 코어** | `P6 (TIM)` | **0.03 ~ 0.08 mm** (기준 0.05) | 공정상 최소 도포 두께 한계 및 열 저항 급증 방지 |
+| **내부 코어** | `P6 (TIM)` | **0.04 ~ 0.08 mm** | 공정상 최소 도포 두께 한계 및 열 저항 급증 방지 |
 
 ## 6. 📊 22-Column Simulation Dataset 정의서
 
@@ -122,12 +124,12 @@ References[1] Panigrahy, S. K., Che, F. X., Ong, Y. C., Ng, H. W., & Kumar, G. (
 
 | 분류 | 컬럼명 | 설명 | 물리적 의미 |
 | :--- | :--- | :--- | :--- |
-| **설계 변수** | `P1` | IHS roof 두께 (mm) | 상단 덮개 강성 및 패키지 전체 규격 |
-| (입력 특성) | `P2` | TIM 두께 (mm) | 열 전도체 도포량 (열 저항 제어) |
+| **설계 변수** | `P1` | Substrate 두께 (mm) | 베이스 기판 구조 강성 |
+| (입력 특성) | `P2` | Underfill 두께 (mm) | 칩 하단 충격 흡수 및 응력 분산재 도포량 |
 | | `P3` | Die 두께 (mm) | 반도체 칩 두께 (발열 및 응력원) |
-| | `P4` | Underfill 두께 (mm) | 칩 하단 충격 흡수 및 응력 분산재 도포량 |
-| | `P5` | Substrate 두께 (mm) | 베이스 기판 구조 강성 |
-| | `P6` | Adhesive 두께 (mm) | 뚜껑 다리 고정용 실런트 도포량 |
+| | `P4` | Adhesive 두께 (mm) | 뚜껑 다리 고정용 실런트 도포량 |
+| | `P5` | IHS roof 두께 (mm) | 상단 덮개 강성 및 패키지 전체 규격 |
+| | `P6` | TIM 두께 (mm) | 열 전도체 도포량 (열 저항 제어) |
 | **기본 환경** | `Time` | 해석 시간 (0 ~ 300s) | 공정 시퀀스 타임라인 |
 | (조건) | `TempBase` | 기준 온도 (℃) | 공정 온도 프로파일 |
 | **전체 거동** | `WarpMax` | 패키지 최대 휨량 (mm) | Y축 방향 최대 변위 (Warpage) |
@@ -153,7 +155,7 @@ a. 3D 혹은 Fan에 의한 유동 해석 등이 포함되면 한개의 케이스
 또한, Fan에 의한 냉각이 반영되지 않으면 과열 상태가 되어버려 온도가 지나치게 높아지기 때문에, 윗면에 Fan에 의한 효과를 반영해 줍니다.    
 
 b. flip-chip에 사용된 에폭시 접착제의 경우 고온경화 (높은 온도에서 굳음)이기 때문에 식으면서 발생하는 내부 응력을 반영하기 위해    
-처음에 120도로 시작해 상온으로 냉각되고 100s부터 칩의 핵심인 die 에서 253W (해석의 기준 데이터인 intel i9-13900k 의 최대 출력)을 발생. 최대 100도로 유지되게 출력 제어     
+처음에 120도로 시작해 상온으로 냉각되고 100s부터 die에 체적 발열을 준다. 발열 밀도는 기준 CPU(intel i9-13900k)의 최대 출력 253W 스펙을 바탕으로 정했고(2D 1mm 단면이라 253W를 그대로 넣지 않음), 95℃를 넘으면 APDL 온도 테이블로 출력을 낮춰 95~105℃ 유지를 목표로 했다(실제 온도 이력은 13.6 참조)     
 200s가 되면 다시 출력을 끄고 상온으로 냉각. 냉각 이후의 영구 변형을 확인 한다.    
 
 c. 뒤틀림(Warpage)을 확인하기 위해 y축 방향 변형(deformation)과 박리(Delamination)를 확인하기 위해 shear stress (수평방향), normal stress (수직방향)을 확인한다.    
@@ -190,12 +192,12 @@ f. 50개의 케이스를 1개의 배치로 총 24개의 배치를 해석한다. 
 
 | 분류 | 컬럼명 | 설명 | 물리적 의미 |
 | :--- | :--- | :--- | :--- |
-| **설계 변수** | `P1` | IHS roof 두께 (mm) | 상단 덮개 강성 및 패키지 전체 규격 |
-| (입력 특성) | `P2` | TIM 두께 (mm) | 열 전도체 도포량 (열 저항 제어) |
+| **설계 변수** | `P1` | Substrate 두께 (mm) | 베이스 기판 구조 강성 |
+| (입력 특성) | `P2` | Underfill 두께 (mm) | 칩 하단 충격 흡수 및 응력 분산재 도포량 |
 | | `P3` | Die 두께 (mm) | 반도체 칩 두께 (발열 및 응력원) |
-| | `P4` | Underfill 두께 (mm) | 칩 하단 충격 흡수 및 응력 분산재 도포량 |
-| | `P5` | Substrate 두께 (mm) | 베이스 기판 구조 강성 |
-| | `P6` | Adhesive 두께 (mm) | 뚜껑 다리 고정용 실런트 도포량 |
+| | `P4` | Adhesive 두께 (mm) | 뚜껑 다리 고정용 실런트 도포량 |
+| | `P5` | IHS roof 두께 (mm) | 상단 덮개 강성 및 패키지 전체 규격 |
+| | `P6` | TIM 두께 (mm) | 열 전도체 도포량 (열 저항 제어) |
 | **기본 환경** | `Time` | 해석 시간 (0 ~ 300s) | 공정 시퀀스 타임라인 |
 | (조건) | `TempBase` | 기준 온도 (℃) | 공정 온도 프로파일 |
 | **전체 거동** | `WarpMax` | 패키지 최대 휨량 (mm) | Y축 방향 최대 변위 (Warpage) |
@@ -238,8 +240,8 @@ f. 50개의 케이스를 1개의 배치로 총 24개의 배치를 해석한다. 
 * 응력: 물체에 외부의 힘(외력)이 작용할 때, 그 내부에서 변형에 저항하여 구조를 유지하려는 단위 면적당 내력
 
 ### 10.3. 데이터 결측치 (Missing Data / Infeasibility)
-* 계획된 1200개의 DP(Design Point) 중 약 **29%는 시뮬레이션 중 메쉬 꼬임이나 심각한 박리로 인해 해석이 터져버림 (결측치 발생).**
-* 살아남은 71%의 데이터만 시계열 CSV 파일(`ML_DATA_Extract_Row_N.csv`)로 존재함.
+* 계획된 1200개의 DP(Design Point) 중 **316개(26%)는 시뮬레이션 중 해석이 실패함 (결측치 발생).** 가장 유력한 원인은 얇은 층(TIM 등)의 종횡비가 커져 메쉬가 무너진 것이다.
+* 살아남은 884개(74%)의 데이터만 시계열 CSV 파일(`ML_DATA_Extract_Row_N.csv`)로 존재함.
 
 ---
 
@@ -261,7 +263,7 @@ f. 50개의 케이스를 1개의 배치로 총 24개의 배치를 해석한다. 
 
 ### Step 3: 파레토 프론티어 (Pareto Frontier) 타겟 곡선 추출
 * **목표:** 역설계 AI에 입력할 '물리적으로 도달 가능하면서도 완벽에 가까운 타겟 시계열 텐서' 생성.
-* **[🚨 경고 - 치명적 오류 주의]:** * 300초 '평균값'이 아닌 **반드시 시계열 전체의 '절댓값 최대 피크(Max Peak)'**를 기준으로 우수 데이터를 선별할 것. [Image of thermal cycling stress hysteresis loop]
+* **[🚨 경고 - 치명적 오류 주의]:** * 300초 '평균값'이 아닌 **반드시 시계열 전체의 '절댓값 최대 피크(Max Peak)'**를 기준으로 우수 데이터를 선별할 것.
   * Von Mises 등가 응력이 아닌 **`WarpMax`와 `T_Tip_Peel` 단 2가지만을 기준**으로 파레토 최적 DP(상위 5~10%)를 선별할 것.
 * **추출 및 스케일링 방법:** 선정된 파레토 DP의 300초 Raw 시계열 곡선을 8~9개 주요 채널 모두 통째로 가져옴. 이후 모든 채널에 **동일한 스칼라(예: x0.9)**를 곱하여 진폭만 10% 낮춘 '유토피아 타겟 다채널 텐서'를 생성. (물리적 위상차 보존)
 * **이유:** 본 프로젝트는 휘어짐, 박리 및 다양한 복수의 타겟이 존재하는 케이스로 한가지 정답으로 수렴되지 않는다. 따라서 파레토 프론티어라는 복수의 타겟 곡선을 목표로 한다.
@@ -276,9 +278,9 @@ f. 50개의 케이스를 1개의 배치로 총 24개의 배치를 해석한다. 
 ### Step 5: 머신러닝 미세 튜닝 (Fine-tuning via GA & Penalty Limits)
 * **목표:** 도출된 초안을 바탕으로 유전 알고리즘(NSGA-II)을 돌려 최종 최적화 및 물리적 한계치(Limit) 강제 적용.
 * **방법:** 1. Step 4의 초안 치수 기준 $\pm 10\%$ 내외로 좁은 탐색 바운더리 설정.
-  2. 목적 함수(Loss)는 `WarpMax`와 `T_Tip_Peel` 가중치 합산으로 최소화.
+  2. 목적 함수는 `WarpMax`와 `T_Tip_Peel`의 GPR 예측 평균 2개(두 목적을 합치지 않고 따로 두는 파레토 탐색).
   3. **[🚨 필수 - Hard Constraints]:** 최적화 과정에서 나머지 응력들이 재료의 물리적 한계치(Limit)를 넘을 경우, Loss에 +999,999점의 페널티를 부여하여 즉시 도태시킴.
-     * Limit 예시: `Die_SX` < 실리콘 파괴 인성, `T_Tip_Shear` < 계면 피로 한계 등. [Image of Pareto front in multi-objective optimization]
+     * Limit 예시: `Die_SX` < 실리콘 파괴 인성, `T_Tip_Shear` < 계면 피로 한계 등.
 * **이유:** Step 4에서 도출된 역설계 초안의 물리적 모순을 교정하고, GPR 불확실성 제약 조건을 통해 제조 불가능한 형상(외삽)을 배제하며 상충하는 지표 간의 최적 타협점(Knee Point)을 도출하기 위함입니다
 * **사용된 기법 및 알고리즘:** NSGA-II (다목적 유전 알고리즘), 강건 최적화, Feasibility Rule (`pymoo` `G` Matrix),  Knee Point (최적 밸런스 점 추출)
 
@@ -319,7 +321,7 @@ Case A : XGboost + LHS, Case B: GPR + ARD 커널 + LHS, Case C: Tabular ResNet +
 [Graph C] GPR 불확실성(σ) 분포 (강건 설계의 핵심
 AI가 박리 응력처럼 자신이 예측하기 어려운 구간(높은 σ)을 스스로 인지하고 수치화한 결과입니다. WarpMax (파란색 좁은 탑): 불확실성($\sigma$)이 0 근처에 뾰족하게 몰려 있습니다.
 T_Tip_Peel (주황색 넓은 산): 불확실성($\sigma$)이 우측으로 넓게 퍼져 있습니다.
-이 주황색 넓은 산(높은 $\sigma$)의 존재를 확인했기 때문에, Step 5 유전 알고리즘에서 목적함수 + 2$\sigma$라는 강건 최적화를 적용하게 되었습니다.
+이 주황색 넓은 산(높은 $\sigma$)의 존재를 확인했기 때문에, Step 5 유전 알고리즘에서 나머지 응력 채널 제약을 예측 평균 + 2$\sigma$로 계산하는 강건 최적화를 적용하게 되었습니다(박리 목적함수 자체는 평균값 · 최종안은 FE 재해석으로 확인).
 
 <img width="1911" height="948" alt="image" src="https://github.com/user-attachments/assets/c37d49ae-934f-497d-ab4b-6036d4d17fd9" />
 
@@ -411,7 +413,7 @@ Step 4에서 도출된 P1~P6 초안을 바탕으로 **NSGA-II 유전 알고리�
 1. 패러미터 별로 바운더리를 초과하지 않도록 클리핑 적용
 2. GPR 대리 모델로 나머지 응력을 예측하여 재료 한계치 초과 여부를 판정한다.
 한계치를 넘으면 Loss에 대형 페널티를 부여하여 해당 개체를 즉시 도태시킨다.
-3. WarpMax(휘어짐)과 T_Tip_Peel(박리)의 가중합을 최소화하는것이 목표
+3. WarpMax(휘어짐)과 T_Tip_Peel(박리) 두 목적함수를 동시에 최소화(파레토)하고, Gatekeeper 분류기의 Safe 확률 50% 이상도 제약으로 건다
 
 <img width="2151" height="831" alt="image" src="https://github.com/user-attachments/assets/8235d7ea-a091-4cf4-872a-b6b56e016b60" />
 
@@ -452,20 +454,6 @@ step 1에서 학습 시킨 대리모델의 성능이 어느정도 인지 실제 
 결과 휘어짐과 박리를 보여주는 핵심 컬럼인 warpmax와 t_tip_peel은 90% 이상의 우수한 일치율을 보여주었다.
 이외에도 좋은 일치율이지만 낮은 신뢰도인 컬럼도 있었고 T_avg_peel과 같이 노이즈에 의해 엉망이 결과가 나온 컬럼도 있었다.
 
-### 12.4 ai모델 학습시 공학적 제한의 필요성 (미세 튜닝의 필요성)
-
-<img width="707" height="255" alt="결과 교차 검증" src="https://github.com/user-attachments/assets/7abdc6a5-a379-4bc9-a298-0a9c66aedb2f" />
-
-<Fig 21. Case A : XGboost + LHS의 압도적으로 뛰어난 개선 품질>
-
-<img width="2561" height="1356" alt="directional deformation 300s" src="https://github.com/user-attachments/assets/6a82f511-8bd9-4321-964a-931ea8f12682" />
-
-<Fig 22. Case A : XGboost + LHS의 물리적 비현실적인 형상>
-
-미세 튜닝에서 바운더리에 대한 클리핑이 적용 되지 않는다면 위 결과의 기판 두께 0.01mm같은 비현실적인 형상이 도출될수 있다.    
-단순 수치적으로는 최적의 결과를 도출했기 때문에 우수한 개선 결과를 보였다.
-현실적인 결과를 출력하도록 구체적인 제한이 필요하다.
-
 ## 13. 개선 방안
 
 * 13.1 패러미터의 변경
@@ -492,15 +480,15 @@ warpage의 경우 핵심 요인이 CTE(열팽창계수 차이), 온도변화량,
    각 파트들이 본래 상온에서 가공되기 때문에 상온에서 잔류응력이 없고 고온경화 조건인 현재의 step 1구간에서 열변형이 일어나도록 반영이 되어야 합니다.
 따라서 현재 step 1앞에 상온 상태의 조건을 한개 더 추가하여 총 step 4개의 시나리오가 되어야 정확합니다.
 
+* 13.5 재검토에서 찾은 설정 오류 ① 구리 덮개 기준 온도 (2026-12 추가)
 
+   해석 입력을 다시 읽고 해석에 성공한 884건 전부에서 각 목표값의 피크가 언제 나오는지 셌다. 기판·언더필·다이·TIM·접착제는 무응력 기준 온도가 120℃인데, 구리 덮개(IHS)만 재료 기준 온도가 솔버에 들어가지 않아 전역 기준 22℃가 적용됐다(내보낸 재료 파일에는 20℃로 적혀 있으나 솔버에 반영되지 않음). 그래서 패키지 전체가 120℃인 시작 순간에 덮개만 약 98K의 열변형을 안고 시작한다.
+   그 결과 다이 σ_y 피크는 884건 모두 첫 출력 시점(t=0.1s)에서 나왔고(중앙값 −87MPa), 상단 박리 응력 피크도 830건이 t<1s에서 나왔다(중앙값 −35MPa). 즉 이 두 목표값은 열 사이클 응답보다 이 설정 오류를 주로 담고 있다. 13.4에서 적은 「무응력 상태 설정 오류」가 목표값을 지배할 정도였다는 것을 이번 재검토로 확인했다.
 
+* 13.6 재검토에서 찾은 설정 오류 ② 발열 시작 시 온도 과열 (2026-12 추가)
 
+   Step 2 첫 증분에서 다이 온도가 205℃까지 튀었다가 200s에 약 118℃로 내려온다. 목표한 95~105℃ 구간에는 들어가지 않았다. 온도에 따라 발열량을 바꾸는 테이블이 한 증분 늦게 반영되고 첫 증분이 1s로 큰 것이 유력한 원인이다. 휨 피크의 864/884건이 t=100~101s에 나오므로 휨 목표값은 이 순간 과열을 기록한 것이다.
 
+* 13.7 이 두 오류가 결과에 주는 의미와 고칠 방법
 
-
-
-
-
-
-
-
+   임의 설계 대비 휨 35.9%·박리 33.6%·다이 응력 24.0% 감소는 같은 모델 안에서 두 설계를 비교한 값이라 모델 안에서는 일관되지만, 실제 패키지에 대한 예측은 아니다. 고칠 방법은 ① 덮개 기준 온도 지정 ② Step 2 첫 증분을 크게 줄이거나 발열을 램프로 넣기 ③ 목표값을 과도 구간 뒤의 시간 창으로 제한하기다. 고친 모델로 기준 설계와 최종 설계를 다시 푸는 것이 다음 단계이며, 아직 하지 않았으므로 설계 순위가 유지된다고 주장하지 않는다.
