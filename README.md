@@ -11,8 +11,8 @@ This README is written for readers who run thermo-mechanical FE analyses for a l
 
 - **Problem.** In a lidded FCBGA, CTE mismatch between the silicon die (2.6 ppm/K), the underfill (30 ppm/K) and the organic substrate produces package warpage and peel/shear stress at the die–underfill and underfill–substrate interfaces. I wanted to find layer thicknesses that reduce warpage and interface peel stress together, without solving a new FE model for every candidate.
 - **Approach.** (1) A parametric 2D-section transient thermal → transient structural model in Ansys Mechanical, driven by Python over a 1,200-point design of experiments in six layer thicknesses. (2) A Gaussian-process surrogate (Matern ARD kernel) on the peak absolute response of each output channel. (3) A random-forest classifier trained on which design points failed to solve. (4) NSGA-II on the surrogate, with the classifier and GPR-uncertainty-padded stress limits as constraints. (5) Re-solving the selected design in the FE model.
-- **Result, within this model.** The selected design, re-solved in FE, had 35.9 % lower peak warpage, 33.6 % lower top-interface peel stress and 24.0 % lower peak die stress (σ_y) than a randomly chosen design inside the same bounds. For the selected design the surrogate matched the FE result within 8.6 % (warpage) and 5.1 % (peel).
-- **How to read the result.** The re-check in Section 6.1 shows that the die-stress and peel "peaks" are set mostly by a reference-temperature error at the first time step, and the warpage peak by a temperature overshoot at the start of heating. The reductions are therefore valid comparisons between two designs inside the same flawed model, not predictions for a real package. Nothing here is validated against measured warpage.
+- **Result, within this model.** The selected design, re-solved in FE, had 35.5 % lower warpage, 33.6 % lower top-interface peel stress and 24.0 % lower die stress (σ_y) than a randomly chosen design inside the same bounds, at the end of the cycle (t = 300 s, after cooling). On the peak values over the cycle the reductions are 31.8 %, 18.5 % and 17.4 %. (An earlier version of this README called the first set "peak" reductions and gave 35.9 % for warpage, taken from the original Korean figure. I recomputed both sets from the two FE result files.) For the selected design the surrogate matched the FE result within 8.6 % (warpage) and 5.1 % (peel).
+- **How to read the result.** The re-check in Section 6.1 shows that the die-stress and peel "peaks" are set mostly by a reference-temperature error at the first time step, and the warpage peak by a temperature overshoot at the start of heating. The reductions are therefore valid comparisons between two designs inside the same flawed model, not predictions for a real package. A license-free check in Section 6.2 suggests that the warpage advantage of the selected design largely disappears once the lid reference temperature is corrected. Nothing here is validated against measured warpage.
 
 ## 2. My contribution
 
@@ -24,6 +24,7 @@ The topic choice, the literature review, the FE model, the automation and data g
 |---|---|
 | `fe_model/` | FE inputs behind the dataset: material library, APDL heat-generation snippet, DOE table, batch-automation script, setup screenshots. See `fe_model/README.md`. |
 | `JH/` | My work. Start with `JH/Flipchip surrogate v3 Case B.ipynb` (final GPR + inverse-design pipeline, outputs kept). `*_clear.ipynb` are the same notebooks without outputs. v1/v2 and the XGBoost notebooks are earlier iterations. |
+| `checks/` | License-free checks of Section 6.2 (settled-window targets, GPR retraining, analytic multilayer bending). Run from the repository root. |
 | `JMS/`, `JungKwonRyul/` | Teammates' comparison runs with other learners. Not described in this README. |
 | `데이터셋 1.zip`, `데이터셋 2.zip` | Raw FE time-history CSVs (one file per solved design point). |
 | `Master_DOE_1200.csv` | The 1,200-point design of experiments (P1–P6 in mm). |
@@ -36,7 +37,7 @@ The topic choice, the literature review, the FE model, the automation and data g
 ### 3.1 Geometry and idealization
 
 - Lidded flip-chip package cross-section with six layers: substrate, underfill, die, TIM, lid (IHS) roof, and the adhesive under the lid foot. Geometry loosely based on a desktop CPU package.
-- Half model across the symmetry plane, meshed with 8-node quadratic plane elements (PLANE293 thermal, PLANE183 structural) with a 1 mm thickness (KEYOPT(3) = 3, i.e. plane stress in the structural run). Plane stress is a simplification for a package section; see Section 6.2.
+- Half model across the symmetry plane, meshed with 8-node quadratic plane elements (PLANE293 thermal, PLANE183 structural) with a 1 mm thickness (KEYOPT(3) = 3, i.e. plane stress in the structural run). Plane stress is a simplification for a package section; see Section 6.3.
 - The six bodies share nodes at their interfaces, so every interface is perfectly bonded. No contact or cohesive elements are used. Interface peel and shear stresses are therefore damage indicators: the model cannot show delamination itself.
 - Solder bumps are not modeled discretely. The underfill layer represents the bump/underfill composite.
 - Ansys Mechanical 2025 R2, Academic Student license. Mesh size depends on the geometry of each design point; one example design has 4,769 nodes and 1,471 elements.
@@ -128,9 +129,32 @@ I re-read the solver input and counted, over all 884 solved cases, the time at w
 1. **Copper lid reference temperature.** The substrate, underfill, die, TIM and adhesive have a strain-free reference of 120 °C. The copper lid has none in the solver input and falls back to the global 22 °C (the exported material library lists 20 °C, which did not reach the solver). The lid therefore carries about 98 K of thermal strain at t = 0, when the whole package is at 120 °C and should be stress-free. Result: the die σ_y peak occurs at the first output time (t = 0.1 s) in 884 of 884 cases (median −87 MPa), and the top-interface peel peak in 830 of 884 (median −35 MPa). These two targets mostly measure the lid mismatch, not the thermal cycle. The original Korean write-up (§13.4) had already noted that the stress-free state was wrong; the re-check shows that it dominates the targets.
 2. **Thermal overshoot at the start of heating.** At the first increment of step 2 the die temperature jumps to 205 °C, then settles to about 118 °C by t = 200 s. The 95–105 °C band was never reached. A likely reason is that the temperature-indexed heat generation lags one increment behind the temperature it depends on, with a 1 s first increment. The warpage peak occurs at t = 100–101 s in 864 of 884 cases, so it records this overshoot.
 
-**What this means.** The reported reductions compare two designs inside the same model, so they are internally consistent, but they do not describe a real package. The fix is small: set the lid reference temperature, start step 2 with much smaller increments or ramp the heat input, and restrict the targets to a time window after the transients. Re-running the baseline and the selected design with those changes is the next step. I have not done that re-run, so I do not claim that the ranking of designs survives it.
+**What this means.** The reported reductions compare two designs inside the same model, so they are internally consistent, but they do not describe a real package. The fix is small: set the lid reference temperature, start step 2 with much smaller increments or ramp the heat input, and restrict the targets to a time window after the transients. Re-running the baseline and the selected design with those changes is the next step. I have not done that re-run. Section 6.2 gives the evidence I could gather without it, and that evidence points against the ranking surviving.
 
-### 6.2 Other limitations
+### 6.2 What I could check without a new FE solve (December 2026)
+
+The student license I used for the project has expired, so I could not re-solve the corrected model. I ran two checks that need no solver. The scripts are in [`checks/`](checks/) and run on the data in this repository.
+
+**Check 1: settled-window targets from the existing 884 histories.** I re-extracted each target from the settled parts of the cycle instead of the peak: 150–200 s (heated, steady) and 250–300 s (end of cooling).
+
+| Channel | Reduction, baseline → selected: peak | settled | end of cooling | Rank correlation, peak vs settled (884 cases) | DOE cases better than the selected design (settled) |
+|---|---|---|---|---|---|
+| Warpage | 31.8 % | 29.6 % | 35.5 % | +0.94 | 0 % |
+| Top-interface peel | 18.5 % | 33.3 % | 33.5 % | −0.55 | 0 % |
+| Die σ_y | 17.4 % | 23.9 % | 23.9 % | −0.65 | 1.1 % |
+
+- Inside the flawed model, the selected design stays better than all 884 DOE cases on settled warpage and peel.
+- For peel and die σ_y, the peak ranks the designs in roughly the opposite order to the settled value. This confirms that the original targets for these two channels recorded the lid error of Section 6.1.
+- Retraining the GPR on end-of-cooling targets gives hold-out R² 0.968 (warpage), 0.742 (peel) and 0.190 (die σ_y). The high peak R² for die σ_y (0.86) came mostly from learning the lid error, which depends smoothly on the thicknesses.
+
+**Check 2: analytic multilayer bending.** I modeled the central stack (substrate, underfill, die, TIM, lid top) as a perfectly bonded plane-stress beam at the end of cooling (22 °C), with the material data from the solver input. This leaves out the lid feet and adhesive, creep and the transients.
+
+- With the lid reference at 22 °C, as in the FE model, the analytic curvature reproduces the FE end-of-cooling warpage ranking over all 884 cases (Spearman |ρ| = 0.98). This holds for relaxed or unrelaxed underfill and for an elastic or fully crept TIM.
+- With the lid reference corrected to 120 °C, the selected design moves from the best of the DOE to about the 37th percentile. The warpage changes sign, its median magnitude grows by about 1.5×, and the rank correlation with the uncorrected case drops to 0.43.
+
+**Reading.** The warpage advantage of the selected design most likely came from the lid error. This is an analytic estimate for the end-of-cooling state only, and a corrected FE solve is needed to confirm it. I report it here because it is the most direct evidence I have on whether the optimum is real.
+
+### 6.3 Other limitations
 
 1. **Section idealization.** The structural section is solved in plane stress with a 1 mm thickness. A package cross-section is closer to plane strain, or should be a 3D quarter model. Plane stress removes the out-of-plane constraint, which changes the die and underfill stresses systematically. I have not checked how much.
 2. **No mesh convergence study.** The goal was a surrogate on a simple 2D section, so I fixed one mesh setting and did not test convergence, including on the interface-end stresses. The 0.15 mm base size is coarse relative to the TIM and underfill thicknesses, and the license would have allowed a much finer mesh. Given the free-edge singularity, I would replace the element averages by a distance-averaged stress or an energy-based measure (e.g. J-integral or VCCT on a pre-defined crack) before using them as design targets.
@@ -177,17 +201,18 @@ I compared the project with 15 papers on machine-learning surrogates for package
 - **Treating the solver as the reference.** Every surrogate result that mattered went back to the FE model, and the error was reported per channel, including where it was poor.
 - **Using the surrogate's own uncertainty.** The optimizer was not allowed to rely on stress predictions it was unsure about, and the region where the FE model itself fails was kept out of the search.
 - **Finding my own setup errors.** Counting when each peak occurs exposed an input error (lid reference temperature) and a numerical one (overshoot at the first increment). In V&V terms this is an input audit, not validation, and I report it as such.
+- **Testing my own optimum with an independent method.** When the solver was no longer available, I checked an analytic multilayer model against all 884 FE results (ρ = 0.98) and then used it to test the corrected case. It showed that the optimum probably does not survive the fix, and I report that result.
 
 ### 8.3 How this maps to the work I want to do
 
 In this project the FE solver was the ground truth and the surrogate was the thing under test. That is the same relationship as testing a new solver against an established one on a customer case:
 
 - **Compare against a reference and report where it matches and where it falls short.** The per-channel table in Section 5.3 does this, including the channels that failed.
-- **Investigate unexpected results.** The peak-timing check in Section 6.1 separated a modeling issue (missing reference temperature) from a numerical issue (time-step overshoot).
+- **Investigate unexpected results.** The peak-timing check in Section 6.1 separated a modeling issue (missing reference temperature) from a numerical issue (time-step overshoot). The analytic check in Section 6.2 then estimated what the modeling issue does to the design ranking.
 - **Build reusable Python workflows.** See the batch runner and the APDL snippet in `fe_model/`.
 - **Turn findings into concrete changes.** The fixes listed in Section 6.1 are small, specific and testable.
 
-The next step for this model is clear: correct the lid reference temperature and the first time increment, restrict the targets to the settled part of the cycle, re-solve the baseline and the selected design, and only then decide whether the surrogate's ranking holds.
+The next step for this model is clear: correct the lid reference temperature and the first time increment, restrict the targets to the settled part of the cycle, re-solve the baseline and the selected design, and compare the result with the analytic estimate in Section 6.2. If the estimate is confirmed, retrain the surrogate on state-wise targets (heated and cooled) and re-run the optimization.
 
 ## 9. References
 
